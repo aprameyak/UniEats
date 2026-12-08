@@ -29,6 +29,8 @@ const mockLocations = [
   { name: 'Food Truck Area', lat: 40.7120, lng: -74.0070 },
 ];
 
+const STATUSES_STORAGE_KEY = '@unieats_user_statuses';
+
 export default function StatusCreateScreen({ navigation }: StatusCreateScreenProps) {
   const [status, setStatus] = useState<'looking_to_eat' | 'eating_now'>('looking_to_eat');
   const [description, setDescription] = useState('');
@@ -98,6 +100,16 @@ export default function StatusCreateScreen({ navigation }: StatusCreateScreenPro
         };
 
         console.log('Created status:', newStatus);
+
+        try {
+          const storedRaw = await AsyncStorage.getItem(STATUSES_STORAGE_KEY);
+          const storedStatuses: EatingStatus[] = storedRaw ? JSON.parse(storedRaw) : [];
+          storedStatuses.push(newStatus);
+          await AsyncStorage.setItem(STATUSES_STORAGE_KEY, JSON.stringify(storedStatuses));
+        } catch (storageError) {
+          console.warn('Failed to persist status locally:', storageError);
+        }
+
         Alert.alert('Success', 'Status created successfully!', [
           { text: 'OK', onPress: () => navigation.goBack() }
         ]);
