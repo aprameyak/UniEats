@@ -60,11 +60,8 @@ const mockFriendSuggestions: User[] = [
   }
 ];
 
-const FriendCard = ({ user, onAddFriend }: { user: User; onAddFriend: (uid: string) => void }) => {
-  const [isRequested, setIsRequested] = useState(false);
-
+const FriendCard = ({ user, isAdded, onAddFriend }: { user: User; isAdded: boolean; onAddFriend: (uid: string) => void }) => {
   const handleAddFriend = () => {
-    setIsRequested(true);
     onAddFriend(user.uid);
   };
 
@@ -85,12 +82,15 @@ const FriendCard = ({ user, onAddFriend }: { user: User; onAddFriend: (uid: stri
         <Text style={styles.friendEmail}>{user.email}</Text>
       </View>
       <TouchableOpacity
-        style={[styles.addButton, isRequested && styles.addButtonRequested]}
+        style={[styles.addButton, isAdded && styles.addButtonRequested]}
         onPress={handleAddFriend}
-        disabled={isRequested}
+        disabled={isAdded}
       >
-        {isRequested ? (
-          <Ionicons name="checkmark" size={20} color="#4ECDC4" />
+        {isAdded ? (
+          <>
+            <Ionicons name="checkmark" size={16} color="#4ECDC4" />
+            <Text style={styles.addedLabel}>Added</Text>
+          </>
         ) : (
           <Ionicons name="add" size={20} color="#fff" />
         )}
@@ -103,6 +103,7 @@ export default function FriendSearchScreen({ navigation }: FriendSearchScreenPro
   const [searchQuery, setSearchQuery] = useState('');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [filteredFriends, setFilteredFriends] = useState<User[]>(mockFriendSuggestions);
+  const [addedIds, setAddedIds] = useState<string[]>([]);
 
   useEffect(() => {
     loadCurrentUser();
@@ -137,6 +138,7 @@ export default function FriendSearchScreen({ navigation }: FriendSearchScreenPro
   };
 
   const handleAddFriend = (uid: string) => {
+    setAddedIds(prev => (prev.includes(uid) ? prev : [...prev, uid]));
     console.log('Friend request sent to:', uid);
   };
 
@@ -186,7 +188,11 @@ export default function FriendSearchScreen({ navigation }: FriendSearchScreenPro
         data={filteredFriends}
         keyExtractor={(item) => item.uid}
         renderItem={({ item }) => (
-          <FriendCard user={item} onAddFriend={handleAddFriend} />
+          <FriendCard
+            user={item}
+            isAdded={addedIds.includes(item.uid)}
+            onAddFriend={handleAddFriend}
+          />
         )}
         ListHeaderComponent={
           <View>
@@ -299,16 +305,26 @@ const styles = StyleSheet.create({
   },
   addButton: {
     backgroundColor: '#FF6B6B',
-    width: 36,
     height: 36,
     borderRadius: 18,
+    flexDirection: 'row',
+    gap: 4,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 0,
+    minWidth: 36,
   },
   addButtonRequested: {
     backgroundColor: '#f8f9fa',
     borderWidth: 1,
     borderColor: '#4ECDC4',
+    paddingHorizontal: 10,
+    minWidth: 64,
+  },
+  addedLabel: {
+    color: '#4ECDC4',
+    fontSize: 13,
+    fontWeight: '600',
   },
   emptyState: {
     flex: 1,
